@@ -5,14 +5,20 @@
 
 #include <stdio.h>
 
-#include <volk/volk.h>
+#include <volk.h>
 
 constexpr uint32_t DEVICE_VENDOR_AMD   = 0x1002;
 constexpr uint32_t DEVICE_VENDOR_INTEL = 0x8086;
 constexpr uint32_t DEVICE_VENDOR_NV    = 0x10DE;
 
+extern struct VkPhysicalDevicePushConstantBankFeaturesNV pc_bank_feat;
+extern struct VkPhysicalDeviceShaderSMBuiltinsFeaturesNV sm_feat;
+
 void
-emitProperties(FILE* fp, VkPhysicalDevice phys_dev);
+queryFeatures(VkPhysicalDevice dev);
+
+void
+emitProperties(FILE* fp, VkPhysicalDevice dev);
 
 #endif // JK_CALCUREUTE_FEATURES_H
 
