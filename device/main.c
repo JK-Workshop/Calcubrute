@@ -13,7 +13,7 @@ main(int num_args, char** args)
     /* Initialize Volk */
     err = volkInitialize();
     if (err != VK_SUCCESS) {
-        fprintf(stderr, "[Error] failed to initialize Volk.\n");
+        fprintf(stderr, "[Error] could not find any Vulkan loader\n");
         return -1;
     }
 
