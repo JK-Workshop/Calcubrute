@@ -13,17 +13,33 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/lib")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/lib")
 
+add_compile_options($<$<CONFIG:Debug>:-O0>)
+add_compile_options($<$<CONFIG:Debug>:-g>)
+
 include(FetchContent)
 
 set(VOLK_HEADERS_ONLY ON)
 
-# Download Volk from Github
+# Download Vulkan-Headers and Volk from Github
+FetchContent_Declare(VulkanHeaders
+    GIT_REPOSITORY https://github.com/KhronosGroup/Vulkan-Headers.git
+    GIT_TAG        main
+    GIT_SHALLOW    TRUE
+)
 FetchContent_Declare(volk
-    GIT_REPOSITORY https://github.com/zeux/volk
+    GIT_REPOSITORY https://github.com/zeux/volk.git
     GIT_TAG        master
     GIT_SHALLOW    TRUE
 )
-FetchContent_MakeAvailable(volk)
+
+set(VULKAN_HEADERS_ENABLE_MODULE OFF)
+set(VOLK_HEADERS_ONLY ON)
+set(VOLK_INSTALL OFF)
+
+# Use fetched Vulkan::Headers target even when a system SDK is present
+set(VOLK_PULL_IN_VULKAN OFF)
+
+FetchContent_MakeAvailable(VulkanHeaders volk)
 
 add_subdirectory(device)
 
