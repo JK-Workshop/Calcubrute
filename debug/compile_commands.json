@@ -1,0 +1,14 @@
+[
+{
+  "directory": "/home/jarry/jk_workshop/jk_calcubrute/debug",
+  "command": "/home/jarry/.local/bin/clang -DVK_NO_PROTOTYPES -I/home/jarry/jk_workshop/jk_calcubrute/debug/_deps/volk-src -std=gnu23 -o device/CMakeFiles/device.dir/main.c.o -c /home/jarry/jk_workshop/jk_calcubrute/device/main.c",
+  "file": "/home/jarry/jk_workshop/jk_calcubrute/device/main.c",
+  "output": "/home/jarry/jk_workshop/jk_calcubrute/debug/device/CMakeFiles/device.dir/main.c.o"
+},
+{
+  "directory": "/home/jarry/jk_workshop/jk_calcubrute/debug",
+  "command": "/home/jarry/.local/bin/clang -DVK_NO_PROTOTYPES -I/home/jarry/jk_workshop/jk_calcubrute/debug/_deps/volk-src -std=gnu23 -o device/CMakeFiles/device.dir/device.c.o -c /home/jarry/jk_workshop/jk_calcubrute/device/device.c",
+  "file": "/home/jarry/jk_workshop/jk_calcubrute/device/device.c",
+  "output": "/home/jarry/jk_workshop/jk_calcubrute/debug/device/CMakeFiles/device.dir/device.c.o"
+}
+]

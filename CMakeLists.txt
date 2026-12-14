@@ -1,45 +1,29 @@
-cmake_minimum_required(VERSION 4.3.1)
+cmake_minimum_required(VERSION 3.15..4.3.2)
 
-project(JK-Calcubrute)
+project(Calcubrute LANGUAGES C CXX)
+
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 set(CMAKE_C_STANDARD 23)
 set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/bin")
-set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/lib")
-set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/lib")
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin")
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/lib")
+set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/lib")
 
-add_library(Calcubrute
-STATIC
-    src/Context.c
-    src/Memory.c
-    src/Tensor.c
+include(FetchContent)
+
+set(VOLK_HEADERS_ONLY ON)
+
+# Download Volk from Github
+FetchContent_Declare(volk
+    GIT_REPOSITORY https://github.com/zeux/volk
+    GIT_TAG        master
+    GIT_SHALLOW    TRUE
 )
+FetchContent_MakeAvailable(volk)
 
-target_include_directories(Calcubrute
-PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${JK_CALCUBRUTE_VOLK_DIR}
-)
+add_subdirectory(device)
 
-target_compile_definitions(Calcubrute
-PUBLIC
-    $<$<CONFIG:Debug>:
-        JK_DEBUG
-    >
-    $<$<CONFIG:Release>:
-    >
-)
-
-target_compile_options(Calcubrute
-PUBLIC
-    #-ferror-limit=1
-    $<$<CONFIG:Debug>:
-        -O0
-        -g
-    >
-    $<$<CONFIG:Release>:
-        -O3
-        -flto
-    >
-)

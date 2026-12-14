@@ -1,8 +1,8 @@
 .git/
-.vscode/
+.github/
+
 bin/
 lib/
-debug/
-release/
+build/
 
 *.txt

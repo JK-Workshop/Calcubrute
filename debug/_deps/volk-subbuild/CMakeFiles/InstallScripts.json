@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/jarry/jk_workshop/jk_calcubrute/debug/_deps/volk-subbuild/cmake_install.cmake"
+	],
+	"Parallel" : false
+}
