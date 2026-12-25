@@ -1,5 +1,7 @@
 #include <stdint.h>
 
+#include <volk.h>
+
 constexpr uint32_t VENDOR_AMD   = 0x1002;
 constexpr uint32_t VENDOR_INTEL = 0x8086;
 constexpr uint32_t VENDOR_NV    = 0x10DE;
@@ -11,7 +13,7 @@ constexpr uint32_t HAS_COOPMAT_CONVERSIONS = 0;
 constexpr uint32_t HAS_COOPMAT_PER_ELEM_OP = 0;
 constexpr uint32_t HAS_COOPMAT_GET_COORD = 0;
 constexpr uint32_t HAS_COOPVEC = 0;
-constexpr uint32_t MAS_COOPVEC_TRAINING = 0;
+constexpr uint32_t HAS_COOPVEC_TRAINING = 0;
 constexpr uint32_t HAS_COOPVEC_ROBUST_BUF_ACCESS = 0;
 constexpr uint32_t HAS_DEV_ADDR_CMD = 1;
 constexpr uint32_t HAS_FMA_F16 = 1;
@@ -19,7 +21,7 @@ constexpr uint32_t HAS_FMA_F32 = 1;
 constexpr uint32_t HAS_FMA_F64 = 1;
 constexpr uint32_t HAS_PUSH_CONST_BANK = 1;
 constexpr uint32_t HAS_SM_BUILTIN = 1;
-constexpr char EXT_NAMES[] = {
+static const char* EXT_NAMES[] = {
 VK_KHR_DEVICE_ADDRESS_COMMANDS_EXTENSION_NAME,
 VK_KHR_SHADER_FMA_EXTENSION_NAME,
 VK_NV_PUSH_CONSTANT_BANK_EXTENSION_NAME,

@@ -9,6 +9,8 @@
 
 #include <volk.h>
 
+#include <calcubrute/__device.h>
+
 typedef _Float16 float16_t;
 typedef __bf16   bfloat16_t;
 

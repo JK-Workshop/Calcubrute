@@ -111,6 +111,16 @@ on_err:
 }
 
 /**
+ * @brief
+ * @return
+ */
+static inline struct VkPhysicalDeviceFeatures2*
+collectFeats()
+{
+
+}
+
+/**
  * @brief 
  * @param ctx
  */
@@ -142,16 +152,13 @@ ccbContextInit(struct CCBContext* ctx, VkInstance inst, uint32_t dev_group_idx)
 {
     int err;
 
-    /* The only invalidation for a CCBContext object */
-    ctx->dev = VK_NULL_HANDLE;
-
     err = pickDevGroup(ctx, inst, dev_group_idx);
     if (err != 0) {
-        return -1;
+        goto on_create_dev_err;
     }
     err = locateQueueFamIdxs(ctx);
     if (err != 0) {
-        goto on_pre_create_dev_err;
+        goto on_create_dev_err;
     }
 
     /* Create logical device */
@@ -173,7 +180,7 @@ ccbContextInit(struct CCBContext* ctx, VkInstance inst, uint32_t dev_group_idx)
             .pQueuePriorities = &priority}};
     struct VkDeviceGroupDeviceCreateInfo dev_group_info = {
         .sType               = VK_STRUCTURE_TYPE_DEVICE_GROUP_DEVICE_CREATE_INFO,
-        .pNext               = &FEATS,
+        .pNext               = collectFeats(),
         .physicalDeviceCount = ctx->num_phys_devs,
         .pPhysicalDevices    = ctx->phys_devs};
     struct VkDeviceCreateInfo info = {
@@ -225,8 +232,6 @@ on_create_sem_err:
     vkDestroyDevice(ctx->dev, nullptr);
 on_create_dev_err:
     ctx->dev = VK_NULL_HANDLE;
-on_pre_create_dev_err:
-    free(s_exts);
     return -1;
 }
 
@@ -286,7 +291,7 @@ ccbContextPrint(struct CCBContext* ctx, FILE* fp)
     fprintf(fp, "|__ Transfer Queue Family Index: %u\n", ctx->trans_queue_fam_idx);
     fprintf(fp, "|__ Compute Queue Family Index: %u\n", ctx->comp_queue_fam_idx);
 
-    switch (ctx->vendorID) {
+    switch (VENDOR_ID) {
     case VENDOR_AMD:
         break;
     case VENDOR_INTEL:

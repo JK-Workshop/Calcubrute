@@ -42,7 +42,7 @@ emitFeatTests(FILE* fp)
             coopmat2_feat.cooperativeMatrixGetCoordinate);
     /* VK_EXT_cooperative_vector */
     fprintf(fp, "constexpr uint32_t HAS_COOPVEC = %u;\n", coopvec_feat.cooperativeVector);
-    fprintf(fp, "constexpr uint32_t MAS_COOPVEC_TRAINING = %u;\n",
+    fprintf(fp, "constexpr uint32_t HAS_COOPVEC_TRAINING = %u\n",
             coopvec_feat.cooperativeVectorTraining);
     fprintf(fp, "constexpr uint32_t HAS_COOPVEC_ROBUST_BUF_ACCESS = %u;\n",
             coopvec_feat.cooperativeVectorRobustBufferAccess);
@@ -63,7 +63,7 @@ emitFeatTests(FILE* fp)
 static inline void
 emitExtNames(FILE* fp)
 {
-    fputs("constexpr char EXT_NAMES[] = {\n", fp);
+    fputs("static const char* EXT_NAMES[] = {\n", fp);
     if (coopmat_feat.cooperativeMatrix) {
         fputs("VK_KHR_COOPERATIVE_MATRIX_EXTENSION_NAME,\n", fp);
     }
@@ -84,9 +84,8 @@ emitExtNames(FILE* fp)
         fputs("VK_NV_PUSH_CONSTANT_BANK_EXTENSION_NAME,\n", fp);
     }
     if (sm_feat.shaderSMBuiltins) {
-        fputs("VK_NV_SHADER_SM_BUILTINS_EXTENSION_NAME\n", fp);
+        fputs("VK_NV_SHADER_SM_BUILTINS_EXTENSION_NAME};\n", fp);
     }
-    fputs("};\n", fp);
 }
 
 void
