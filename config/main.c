@@ -1,9 +1,10 @@
 #include <stdlib.h>
+#include <string.h>
 
 #define VOLK_IMPLEMENTATION
 #include <volk.h>
 
-#include "device.h"
+#include "config.h"
 
 int
 main(int num_args, char** args)
@@ -53,15 +54,16 @@ main(int num_args, char** args)
     }
     vkEnumeratePhysicalDevices(inst, &num_devs, devs);
 
-    queryFeatures(devs[1]);
-
-    FILE* fp = fopen("__device_config.h", "w");
+    FILE* fp = fopen(strcat(args[0], "../include/calcubrute/__device.h"), "w");
     if (fp == nullptr) {
         fprintf(stderr, "[Error] failed to open target file.\n");
         vkDestroyInstance(inst, nullptr);
         return -1;
     }
-    emitProperties(fp, devs[1]);
+    emitHeaders(fp);
+    emitFeats(fp, devs[1]);
+    emitProps(fp, devs[1]);
+    emitHelpers(fp);
     fclose(fp);
 
     /* Cleanup */

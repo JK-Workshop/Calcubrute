@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "device.h"
+#include "config.h"
 
 /*
 static inline void
@@ -28,7 +28,7 @@ getCoopMatProps(VkPhysicalDevice phys_dev)
  * @param prev: pointer to previous structure in the extention chain
  */
 static void
-emitPropertiesNV(FILE* fp, VkPhysicalDevice dev, VkPhysicalDeviceProperties2* base, void* prev)
+emitPropsNV(FILE* fp, VkPhysicalDevice dev, VkPhysicalDeviceProperties2* base, void* prev)
 {
     /* NVIDIA specific properties */
     struct VkPhysicalDevicePushConstantBankPropertiesNV pc_bank_prop = {
@@ -44,12 +44,12 @@ emitPropertiesNV(FILE* fp, VkPhysicalDevice dev, VkPhysicalDeviceProperties2* ba
 
     /* Emit information of properties based on present features */
     if (pc_bank_feat.pushConstantBank == VK_TRUE) {
-        fprintf(fp, "constexpr uint32_t MaxNumPcBank = %u;\n", pc_bank_prop.maxComputePushConstantBanks);
-        fprintf(fp, "constexpr uint32_t MaxNumPdBank = %u;\n", pc_bank_prop.maxComputePushDataBanks);
+        fprintf(fp, "constexpr uint32_t MAX_NUM_PC_BANK = %u;\n", pc_bank_prop.maxComputePushConstantBanks);
+        fprintf(fp, "constexpr uint32_t MAX_NUM_PD_BANK = %u;\n", pc_bank_prop.maxComputePushDataBanks);
     }
     if (sm_feat.shaderSMBuiltins == VK_TRUE) {
-        fprintf(fp, "constexpr uint32_t NumSm = %u;\n", sm_prop.shaderSMCount);
-        fprintf(fp, "constexpr uint32_t NumSmSg = %u;\n", sm_prop.shaderWarpsPerSM);
+        fprintf(fp, "constexpr uint32_t NUM_SM = %u;\n", sm_prop.shaderSMCount);
+        fprintf(fp, "constexpr uint32_t NUM_SM_SUBGROUPS = %u;\n", sm_prop.shaderWarpsPerSM);
     }
 }
 
@@ -61,7 +61,7 @@ emitPropertiesNV(FILE* fp, VkPhysicalDevice dev, VkPhysicalDeviceProperties2* ba
  * @param prev: pointer to previous structure in the extention chain
  */
 static void
-emitPropertiesAMD(FILE* fp, VkPhysicalDevice dev, VkPhysicalDeviceProperties2* base, void* prev)
+emitPropsAMD(FILE* fp, VkPhysicalDevice dev, VkPhysicalDeviceProperties2* base, void* prev)
 {
     /* AMD specific properties */
 
@@ -76,7 +76,7 @@ emitPropertiesAMD(FILE* fp, VkPhysicalDevice dev, VkPhysicalDeviceProperties2* b
  * @param prev: pointer to previous structure in the extention chain
  */
 static void
-emitPropertiesINTEL(FILE* fp, VkPhysicalDevice dev, VkPhysicalDeviceProperties2* base, void* prev)
+emitPropsINTEL(FILE* fp, VkPhysicalDevice dev, VkPhysicalDeviceProperties2* base, void* prev)
 {
     /* INTEL specific properties */
 
@@ -91,7 +91,7 @@ emitPropertiesINTEL(FILE* fp, VkPhysicalDevice dev, VkPhysicalDeviceProperties2*
  * @param prev: pointer to previous structure in the extention chain
  */
 static void
-emitPropertiesARM(FILE* fp, VkPhysicalDevice dev, VkPhysicalDeviceProperties2* base, void* prev)
+emitPropsARM(FILE* fp, VkPhysicalDevice dev, VkPhysicalDeviceProperties2* base, void* prev)
 {
     /* ARM specific properties */
 
@@ -99,7 +99,7 @@ emitPropertiesARM(FILE* fp, VkPhysicalDevice dev, VkPhysicalDeviceProperties2* b
 }
 
 void
-emitProperties(FILE* fp, VkPhysicalDevice dev)
+emitProps(FILE* fp, VkPhysicalDevice dev)
 {
     /* Query Vulkan1.0 properties */
     struct VkPhysicalDeviceProperties2 base = {
@@ -108,14 +108,14 @@ emitProperties(FILE* fp, VkPhysicalDevice dev)
     vkGetPhysicalDeviceProperties2(dev, &base);
 
     /* Emit basic properties */
-    fprintf(fp, "constepxr uint32_t API_VER = %u;\n",
+    fprintf(fp, "constexpr uint32_t API_VER = %u;\n",
             base.properties.apiVersion);
     fprintf(fp, "constexpr uint32_t DRI_VER = %u;\n",
             base.properties.driverVersion);
     fprintf(fp, "constexpr char DEV_NAME[%lu] = \"%s\";\n",
             strlen(base.properties.deviceName),
             base.properties.deviceName);
-    fprintf(fp, "constxprr uint32_t MAX_UNIFORM_MEM_SZ = %u;\n",
+    fprintf(fp, "constexpr uint32_t MAX_UNIFORM_MEM_SZ = %u;\n",
             base.properties.limits.maxUniformBufferRange);
     fprintf(fp, "constexpr uint32_t MAX_STORAGE_MEM_SZ = %u;\n",
             base.properties.limits.maxStorageBufferRange);
@@ -123,7 +123,7 @@ emitProperties(FILE* fp, VkPhysicalDevice dev)
             base.properties.limits.maxPushConstantsSize);
     fprintf(fp, "constexpr uint32_t MAX_WORKGROUP_MEM_SZ = %u;\n",
             base.properties.limits.maxComputeSharedMemorySize);
-    fprintf(fp, "constexor uint32_t MAX_NUM_WORKGROUPS[3] = {%u, %u, %u};\n",
+    fprintf(fp, "constexpr uint32_t MAX_NUM_WORKGROUPS[3] = {%u, %u, %u};\n",
             base.properties.limits.maxComputeWorkGroupCount[0],
             base.properties.limits.maxComputeWorkGroupCount[1],
             base.properties.limits.maxComputeWorkGroupCount[2]);
@@ -150,13 +150,13 @@ emitProperties(FILE* fp, VkPhysicalDevice dev)
 
     switch (base.properties.vendorID) {
     case DEVICE_VENDOR_AMD:
-        emitPropertiesAMD(fp, dev, &base, &vk14_prop);
+        emitPropsAMD(fp, dev, &base, &vk14_prop);
         break;
     case DEVICE_VENDOR_INTEL:
-        emitPropertiesINTEL(fp, dev, &base, &vk14_prop);
+        emitPropsINTEL(fp, dev, &base, &vk14_prop);
         break;
     case DEVICE_VENDOR_NV:
-        emitPropertiesNV(fp, dev, &base, &vk14_prop);
+        emitPropsNV(fp, dev, &base, &vk14_prop);
         break;
     default:
         base.pNext = &vk14_prop;

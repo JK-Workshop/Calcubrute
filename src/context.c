@@ -1,212 +1,136 @@
 // Copyright (c) JK Workshop - All rights reserved
+#include <string.h>
 
-#include <JK/Calcubrute/Context.h>
-#include "DefaultFeatures.h"
+#include <calcubrute/context.h>
 
-constexpr uint32_t DEVICE_VENDOR_AMD   = 0x1002u;
-constexpr uint32_t DEVICE_VENDOR_INTEL = 0x8086u;
-constexpr uint32_t DEVICE_VENDOR_NV    = 0x10DEu;
-//constexpr uint32_t DEVICE_VENDER_ARM   =
-
-static uint32_t                      s_numExts;
-static struct VkExtensionProperties* s_exts = nullptr;
-
-char CcbErrMsg[CCB_MAX_ERROR_MESSAGE_LENGTH] = "no error";
+char ccb_errmsg[CCB_MAX_ERRMSG_LEN] = "no error";
 
 /**
- * @brief Retrieve the whole extension list from the specified p_physicalDevice
- * 
- * @param p_context CCBContext to query on
- * @return int CCB_SUCCESS on success, CCB_MALLOC_ERROR on failure
+ * @brief Loop through physical device groups and pick the one specified by dev_group_idx.
+ * @param ctx CCBContext to be initialized
+ * @param inst VkInstance to be queried
+ * @param dev_group_idx index into device group list, specifying the one to be picked
+ * @return int 0 on success, <0 on failure
  */
 static inline int
-contextInitCheckExtensions(struct CCBContext* const p_context)
+pickDevGroup(struct CCBContext* ctx, VkInstance inst, uint32_t dev_group_idx)
 {
-    // Query for features
-    vkGetPhysicalDeviceFeatures2(p_context->physicalDevices[0], &s_feat);
-
-    // Query for extensions
-    vkEnumerateDeviceExtensionProperties(p_context->physicalDevices[0], nullptr, &s_numExts, nullptr);
-    s_exts = malloc(s_numExts * sizeof(struct VkExtensionProperties)); // to be freed inside ccbContextInit
-    if (s_exts == nullptr) {
-        sprintf(CcbErrMsg, "failed to allocate memory for extensions");
+    /* Query and check the number of device groups */
+    uint32_t num;
+    vkEnumeratePhysicalDeviceGroups(inst, &num, nullptr);
+    if (dev_group_idx >= num) {
+        sprintf(ccb_errmsg, "invalid device group index");
         return -1;
     }
-    vkEnumerateDeviceExtensionProperties(p_context->physicalDevices[0], nullptr, &s_numExts, s_exts);
 
-    // Check extensions and validate corresponding fields in CCBContext to any nonzero values, one field per extension
-    for (uint32_t i = 0u; i < s_numExts; ++i) {
-        if (strcmp("VK_KHR_cooperative_matrix", s_exts[i].extensionName) == 0) {
-            s_enabledExtNames[s_numEnabledExts++] = "VK_KHR_cooperative_matrix";
-            s_coopMatFeat.cooperativeMatrixRobustBufferAccess = VK_FALSE;
-        }
-        if (strcmp("VK_KHR_device_address_commands", s_exts[i].extensionName) == 0) {
-            s_enabledExtNames[s_numEnabledExts++] = "VK_KHR_device_address_commands";
-        }
-        // Depricated if VK_VERSION_1_4
-        if (strcmp("VK_KHR_map_memory2", s_exts[i].extensionName) == 0) {
-            s_enabledExtNames[s_numEnabledExts++] = "VK_KHR_map_memory2";
-        }
-        if (strcmp("VK_KHR_shader_fma", s_exts[i].extensionName) == 0) {
-            s_enabledExtNames[s_numEnabledExts++] = "VK_KHR_shader_fma";
-            s_fmaFeat.shaderFmaFloat64 = VK_FALSE;
-        }
-        if (strcmp("VK_NV_cooperative_matrix_2", s_exts[i].extensionName) == 0) {
-            s_enabledExtNames[s_numEnabledExts++] = "VK_NV_cooperative_matrix_2";
-        }
-        if (strcmp("VK_NV_push_constant_bank", s_exts[i].extensionName) == 0) {
-            s_enabledExtNames[s_numEnabledExts++] = "VK_NV_push_constant_bank";
-        }
-        if (strcmp("VK_NV_shader_sm_builtins", s_exts[i].extensionName) == 0) {
-            s_enabledExtNames[s_numEnabledExts++] = "VK_NV_shader_sm_builtins";
-        }
+    /* Query device group properties */
+    struct VkPhysicalDeviceGroupProperties* props
+        = malloc(num * sizeof(struct VkPhysicalDeviceGroupProperties));
+    if (props == nullptr) {
+        sprintf(ccb_errmsg, "failed to allocate memory for device group properties");
+        return -1;
     }
+    for (uint32_t i = 0; i < num; ++i) {
+        props[i].sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_GROUP_PROPERTIES;
+        props[i].pNext = nullptr;
+    }
+    vkEnumeratePhysicalDeviceGroups(inst, &num, props);
 
+    ctx->num_phys_devs = props[dev_group_idx].physicalDeviceCount;
+    memcpy(ctx->phys_devs, props[dev_group_idx].physicalDevices,
+           ctx->num_phys_devs * sizeof(VkPhysicalDevice));
+
+    free(props);
     return 0;
 }
 
 /**
- * @brief Loop through physical device groups and pick the one specified by p_deviceGroupIndex.
- * 
- * @param p_context
- * @param p_instance VkInstance to be queried
- * @param p_deviceGroupIndex index into detected device group list, specifying the group to be picked
- * @return int CCB_SUCCESS on success, CCB_ARGUMENT_ERROR, CCB_MALLOC_ERROR on failure
+ * @brief Locate transfer and compute queue family indices of previously picked device group.
+ * @param ctx CCBContext to be initialized
+ * @return int 0 on success, <0 on failure
  */
 static inline int
-contextInitPickDeviceGroup(struct CCBContext* const p_context,
-                           const VkInstance         p_instance,
-                           const uint32_t           p_deviceGroupIndex)
+locateQueueFamIdxs(struct CCBContext* ctx)
 {
-    // List and check device group properties
-    uint32_t n;
-    vkEnumeratePhysicalDeviceGroups(p_instance, &n, nullptr);
+    uint32_t num;
+    vkGetPhysicalDeviceQueueFamilyProperties2(ctx->phys_devs[0], &num, nullptr);
 
-    if (p_deviceGroupIndex >= n) {
-        sprintf(CcbErrMsg, "invalid device group index");
+    struct VkQueueFamilyProperties2* props
+        = malloc(num * sizeof(struct VkQueueFamilyProperties2));
+    if (props == nullptr) {
+        sprintf(ccb_errmsg, "failed to allocate memory for queue family properties");
         return -1;
     }
-
-    struct VkPhysicalDeviceGroupProperties* p;
-    p = malloc(n * sizeof(struct VkPhysicalDeviceGroupProperties));
-    if (p == nullptr) {
-        sprintf(CcbErrMsg, "failed to allocate memory for device group properties");
-        return -1;
+    for (uint32_t i = 0; i < num; ++i) {
+        props[i].sType = VK_STRUCTURE_TYPE_QUEUE_FAMILY_PROPERTIES_2;
+        props[i].pNext = nullptr;
     }
+    vkGetPhysicalDeviceQueueFamilyProperties2(ctx->phys_devs[0], &num, props);
 
-    for (uint32_t i = 0u; i < n; ++i) {
-        p[i].sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_GROUP_PROPERTIES;
-        p[i].pNext = nullptr;
-    }
+    /* Invalidate */
+    ctx->trans_queue_fam_idx = -1;
+    ctx->comp_queue_fam_idx  = -1;
 
-    vkEnumeratePhysicalDeviceGroups(p_instance, &n, p);
+    /* Check queue flags in descending order so queue appears first wins */
+    for (int i = num - 1; i >= 0; --i) {
+        uint32_t f = props[i].queueFamilyProperties.queueFlags;
 
-    p_context->numPhysicalDevices = p[p_deviceGroupIndex].physicalDeviceCount;
-    memcpy(p_context->physicalDevices,
-           p[p_deviceGroupIndex].physicalDevices,
-           p_context->numPhysicalDevices * sizeof(VkPhysicalDevice));
-
-    free(p);
-    return 0;
-}
-
-/**
- * @brief 
- * 
- * @param p_context 
- * @return int 
- */
-static inline int
-contextInitLocateQueueFamilyIndices(struct CCBContext* const p_context)
-{
-    uint32_t n;
-    vkGetPhysicalDeviceQueueFamilyProperties2(p_context->physicalDevices[0], &n, nullptr);
-
-    struct VkQueueFamilyProperties2* p;
-    p = malloc(n * sizeof(struct VkQueueFamilyProperties2));
-    if (p == nullptr) {
-        sprintf(CcbErrMsg, "failed to allocate memory for queue family properties");
-        return -1;
-    }
-
-    for (uint32_t i = 0u; i < n; ++i) {
-        p[i].sType = VK_STRUCTURE_TYPE_QUEUE_FAMILY_PROPERTIES_2;
-        p[i].pNext = nullptr;
-    }
-
-    vkGetPhysicalDeviceQueueFamilyProperties2(p_context->physicalDevices[0], &n, p);
-
-    // Invalidate
-    p_context->transferQueueFamilyIndex = -1;
-    p_context->computeQueueFamilyIndex  = -1;
-
-    // Ties broken by ascending order of index
-    for (int i = n - 1; i >= 0; --i) {
-        const uint32_t f = p[i].queueFamilyProperties.queueFlags;
-
-        // Try locating dedicated transfer queue family
         if ((f & (VK_QUEUE_TRANSFER_BIT | VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT))
-            == VK_QUEUE_TRANSFER_BIT)
-        {
-            p_context->transferQueueFamilyIndex = i;
-        }
-        // If failed, then locate any queue family with transfer capability
-        else if (p_context->transferQueueFamilyIndex == -1 && (f & VK_QUEUE_TRANSFER_BIT)) {
-            p_context->transferQueueFamilyIndex = i;
+            == VK_QUEUE_TRANSFER_BIT) {
+            /* Try locating dedicated transfer queue family */
+            ctx->trans_queue_fam_idx = i;
+        } else if (ctx->trans_queue_fam_idx == -1 && (f & VK_QUEUE_TRANSFER_BIT)) {
+            /* If failed, then locate any queue family with transfer flag */
+            ctx->trans_queue_fam_idx = i;
         }
 
-        // Try locating dedicated compute queue family
         if ((f & (VK_QUEUE_COMPUTE_BIT | VK_QUEUE_GRAPHICS_BIT)) == VK_QUEUE_COMPUTE_BIT) {
-            p_context->computeQueueFamilyIndex = i;
-        }
-        // If failed, then locate any queue family with compute capability
-        else if (p_context->computeQueueFamilyIndex == -1 && (f & VK_QUEUE_COMPUTE_BIT)) {
-            p_context->computeQueueFamilyIndex = i;
+            /* Try locating dedicated compute queue family */
+            ctx->comp_queue_fam_idx = i;
+        } else if (ctx->comp_queue_fam_idx == -1 && (f & VK_QUEUE_COMPUTE_BIT)) {
+            /* If failed, then locate any queue family with compute flag */
+            ctx->comp_queue_fam_idx = i;
         }
     }
 
-    // Check and return
-    if (p_context->transferQueueFamilyIndex == -1) {
-        sprintf(CcbErrMsg, "failed to locate transfer queue family index");
-        goto OnError;
+    /* Check and return */
+    if (ctx->trans_queue_fam_idx == -1) {
+        sprintf(ccb_errmsg, "failed to locate transfer queue family index");
+        goto on_err;
     }
-    if (p_context->computeQueueFamilyIndex == -1) {
-        sprintf(CcbErrMsg, "failed to locate compute queue family index");
-        goto OnError;
+    if (ctx->comp_queue_fam_idx == -1) {
+        sprintf(ccb_errmsg, "failed to locate compute queue family index");
+        goto on_err;
     }
 
     return 0;
 
-OnError:
-    free(p);
+on_err:
+    free(props);
     return -1;
 }
 
 /**
  * @brief 
- * 
- * @param p_context
+ * @param ctx
  */
 static inline int
-contextInitCreateTimelineSemaphore(struct CCBContext* const p_context)
+createTimelineSem(struct CCBContext* ctx)
 {
-    int result;
+    int err;
 
-    struct VkSemaphoreTypeCreateInfo typeInfo = {
+    struct VkSemaphoreTypeCreateInfo type_info = {
         .sType         = VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO,
         .pNext         = nullptr,
         .semaphoreType = VK_SEMAPHORE_TYPE_TIMELINE,
-        .initialValue  = 0ull
-    };
+        .initialValue  = 0};
     struct VkSemaphoreCreateInfo info = {
         .sType         = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO,
-        .pNext         = &typeInfo,
-        .flags         = 0u
-    };
-
-    result = vkCreateSemaphore(p_context->device, &info, nullptr, &p_context->timelineSemaphore);
-    if (result != VK_SUCCESS) {
-        sprintf(CcbErrMsg, "failed to create timeline semaphore with VkResult %i", result);
+        .pNext         = &type_info,
+        .flags         = 0};
+    err = vkCreateSemaphore(ctx->dev, &info, nullptr, &ctx->timeline_sem);
+    if (err != VK_SUCCESS) {
+        sprintf(ccb_errmsg, "failed to create timeline semaphore with VkResult %i", err);
         return -1;
     }
 
@@ -214,225 +138,172 @@ contextInitCreateTimelineSemaphore(struct CCBContext* const p_context)
 }
 
 inline int
-ccbContextInit(struct CCBContext* const p_context,
-               const VkInstance         p_instance,
-               const uint32_t           p_deviceGroupIndex)
+ccbContextInit(struct CCBContext* ctx, VkInstance inst, uint32_t dev_group_idx)
 {
-    int result;
+    int err;
 
-    // The only invalidation for a CCBContext object
-    p_context->device = VK_NULL_HANDLE;
+    /* The only invalidation for a CCBContext object */
+    ctx->dev = VK_NULL_HANDLE;
 
-    result = contextInitPickDeviceGroup(p_context, p_instance, p_deviceGroupIndex);
-    if (result != 0) {
+    err = pickDevGroup(ctx, inst, dev_group_idx);
+    if (err != 0) {
         return -1;
     }
-    result = contextInitCheckExtensions(p_context);
-    if (result != 0) {
-        goto OnPreCreateDeviceError;
+    err = locateQueueFamIdxs(ctx);
+    if (err != 0) {
+        goto on_pre_create_dev_err;
     }
-    if (s_devAddrCmdFeat.deviceAddressCommands == VK_FALSE) {
-        sprintf(CcbErrMsg, "VK_KHR_device_address_commands unsupproted");
-        goto OnPreCreateDeviceError;
-    }
-    if (s_fmaFeat.shaderFmaFloat16 == VK_FALSE) {
-        sprintf(CcbErrMsg, "VK_KHR_shader_fma::float16 unsupported");
-        goto OnPreCreateDeviceError;
-    }
-    if (s_fmaFeat.shaderFmaFloat32 == VK_FALSE) {
-        sprintf(CcbErrMsg, "VK_KHR_shader_fma::float32 unsupported");
-        goto OnPreCreateDeviceError;
-    }
-    result = contextInitLocateQueueFamilyIndices(p_context);
-    if (result != 0) {
-        goto OnPreCreateDeviceError;
-    }
-    contextInitGetProperties(p_context);
-    free(s_exts);
 
-    // Create the logical device
-    const float priority = 1.0f;
-    struct VkDeviceQueueCreateInfo queueInfos[2] = {
+    /* Create logical device */
+    float priority = 1.0f;
+    struct VkDeviceQueueCreateInfo queue_infos[2] = {
         {
             .sType            = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
             .pNext            = nullptr,
             .flags            = 0,
-            .queueFamilyIndex = p_context->transferQueueFamilyIndex,
+            .queueFamilyIndex = ctx->trans_queue_fam_idx,
             .queueCount       = 1,
-            .pQueuePriorities = &priority
-        },
+            .pQueuePriorities = &priority},
         {
             .sType            = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
             .pNext            = nullptr,
             .flags            = 0,
-            .queueFamilyIndex = p_context->computeQueueFamilyIndex,
+            .queueFamilyIndex = ctx->comp_queue_fam_idx,
             .queueCount       = 1,
-            .pQueuePriorities = &priority
-        }
-    };
-    struct VkDeviceGroupDeviceCreateInfo deviceGroupInfo = {
-        .sType                = VK_STRUCTURE_TYPE_DEVICE_GROUP_DEVICE_CREATE_INFO,
-        .pNext                = &s_feat,
-        .physicalDeviceCount  = p_context->numPhysicalDevices,
-        .pPhysicalDevices     = p_context->physicalDevices
-    };
+            .pQueuePriorities = &priority}};
+    struct VkDeviceGroupDeviceCreateInfo dev_group_info = {
+        .sType               = VK_STRUCTURE_TYPE_DEVICE_GROUP_DEVICE_CREATE_INFO,
+        .pNext               = &FEATS,
+        .physicalDeviceCount = ctx->num_phys_devs,
+        .pPhysicalDevices    = ctx->phys_devs};
     struct VkDeviceCreateInfo info = {
         .sType                   = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
-        .pNext                   = &deviceGroupInfo,
-        .flags                   = 0u,
-        .queueCreateInfoCount    = 2u,
-        .pQueueCreateInfos       = queueInfos,
-        .enabledExtensionCount   = s_numEnabledExts,
-        .ppEnabledExtensionNames = s_enabledExtNames,
-        .pEnabledFeatures        = nullptr
-    };
-    
-    result = vkCreateDevice(p_context->physicalDevices[0], &info, nullptr, &p_context->device);
-    if (result != VK_SUCCESS) {
-        sprintf(CcbErrMsg, "failed to create logical device with VkResult %i", result);
-        goto OnCreateDeviceError;
+        .pNext                   = &dev_group_info,
+        .flags                   = 0,
+        .queueCreateInfoCount    = sizeof(queue_infos) / sizeof(queue_infos[0]),
+        .pQueueCreateInfos       = queue_infos,
+        .enabledExtensionCount   = sizeof(EXT_NAMES) / sizeof(EXT_NAMES[0]),
+        .ppEnabledExtensionNames = EXT_NAMES,
+        .pEnabledFeatures        = nullptr};
+    err = vkCreateDevice(ctx->phys_devs[0], &info, nullptr, &ctx->dev);
+    if (err != VK_SUCCESS) {
+        sprintf(ccb_errmsg, "failed to create logical device with VkResult %i", err);
+        goto on_create_dev_err;
     }
-    volkLoadDevice(p_context->device);
+    volkLoadDevice(ctx->dev);
 
-    // Retrieve compute queue
-    struct VkDeviceQueueInfo2 deviceQueueInfo = {
+    /* Retrieve compute queue */
+    struct VkDeviceQueueInfo2 dev_queue_info = {
         .sType            = VK_STRUCTURE_TYPE_DEVICE_QUEUE_INFO_2,
         .pNext            = nullptr,
-        .flags            = 0u,
-        .queueFamilyIndex = p_context->computeQueueFamilyIndex,
-        .queueIndex       = 0u
-    };
-    vkGetDeviceQueue2(p_context->device, &deviceQueueInfo, &p_context->computeQueue);
+        .flags            = 0,
+        .queueFamilyIndex = ctx->comp_queue_fam_idx,
+        .queueIndex       = 0};
+    vkGetDeviceQueue2(ctx->dev, &dev_queue_info, &ctx->comp_queue);
 
-    result = contextInitCreateTimelineSemaphore(p_context);
-    if (result != VK_SUCCESS) {
-        goto OnCreateSemaphoreError;
+    /* Create timeline semaphore */
+    err = createTimelineSem(ctx);
+    if (err != VK_SUCCESS) {
+        goto on_create_sem_err;
     }
 
-    uint64_t value;
-    result = vkGetSemaphoreCounterValue(p_context->device, p_context->timelineSemaphore, &value);
-    if (result != VK_SUCCESS) {
-        sprintf(CcbErrMsg, "failed to get timeline semaphore value");
-        goto OnGetSemaphoreCounterValueError;
+    /* Print initial semaphore value */
+    uint64_t sem_val;
+    err = vkGetSemaphoreCounterValue(ctx->dev, ctx->timeline_sem, &sem_val);
+    if (err != VK_SUCCESS) {
+        sprintf(ccb_errmsg, "failed to get timeline semaphore value");
+        goto on_get_sem_val_err;
     }
 
-    printf("[Calcubrute Info] Timeline semaphore initialized to %llu\n", value);
+    printf("[Calcubrute Info] Timeline semaphore initialized to %lu\n", sem_val);
 
     return 0;
 
-OnGetSemaphoreCounterValueError:
-    vkDestroySemaphore(p_context->device, p_context->timelineSemaphore, nullptr);
-
-OnCreateSemaphoreError:
-    vkDestroyDevice(p_context->device, nullptr);
-
-OnCreateDeviceError:
-    // Invalidate again, prevent future free on nullptr
-    p_context->device = VK_NULL_HANDLE;
-
-OnPreCreateDeviceError:
+on_get_sem_val_err:
+    vkDestroySemaphore(ctx->dev, ctx->timeline_sem, nullptr);
+on_create_sem_err:
+    vkDestroyDevice(ctx->dev, nullptr);
+on_create_dev_err:
+    ctx->dev = VK_NULL_HANDLE;
+on_pre_create_dev_err:
     free(s_exts);
     return -1;
 }
 
 inline void
-ccbContextDestroy(struct CCBContext* const p_context)
+ccbContextDestroy(struct CCBContext* ctx)
 {
-    if (p_context->device == VK_NULL_HANDLE) {
-        return;
+    if (ctx->dev != VK_NULL_HANDLE) {
+        vkDestroySemaphore(ctx->dev, ctx->timeline_sem, nullptr);
+        vkDestroyDevice(ctx->dev, nullptr);
     }
-
-    vkDestroySemaphore(p_context->device, p_context->timelineSemaphore, nullptr);
-    vkDestroyDevice(p_context->device, nullptr);
 }
 
 static inline void
-contextPrintEnabledFeatures(FILE* p_fp)
+putFeat(char* str, uint32_t feat, FILE* fp)
 {
-    fprintf(p_fp, "|__ VK_KHR_cooperative_matrix\n"
-                  "|   |__ cooperative matrix            %s\n"
-                  "|   |__ robust buffer access          %s\n"
-                  "|__ VK_KHR_device_address_commands    %s\n"
-                  "|__ VK_KHR_shader_fma\n"
-                  "|   |__ float16                       %s\n"
-                  "|   |__ float32                       %s\n"
-                  "|   |__ float64                       %s\n"
-                  "|__ VK_NV_cooperative_matrix_2\n"
-                  "|   |__ workgroup scope               %s\n"
-                  "|   |__ flexible dimensions           %s\n"
-                  "|   |__ reductions                    %s\n"
-                  "|   |__ conversions                   %s\n"
-                  "|   |__ per element operations        %s\n"
-                  "|   |__ tensor addressing             %s\n"
-                  "|   |__ block loads                   %s\n"
-                  "|__ VK_NV_shader_sm_builtins          %s\n"
-                  "|__ VK_NV_push_constant_bank          %s\n",
-                  s_coopMatFeat.cooperativeMatrix                      ? "ON" : "OFF",
-                  s_coopMatFeat.cooperativeMatrixRobustBufferAccess    ? "ON" : "OFF",
-                  s_devAddrCmdFeat.deviceAddressCommands               ? "ON" : "OFF",
-                  s_fmaFeat.shaderFmaFloat16                           ? "ON" : "OFF",
-                  s_fmaFeat.shaderFmaFloat32                           ? "ON" : "OFF",
-                  s_fmaFeat.shaderFmaFloat64                           ? "ON" : "OFF",
-                  s_coopMat2Feat.cooperativeMatrixWorkgroupScope       ? "ON" : "OFF",
-                  s_coopMat2Feat.cooperativeMatrixFlexibleDimensions   ? "ON" : "OFF",
-                  s_coopMat2Feat.cooperativeMatrixReductions           ? "ON" : "OFF",
-                  s_coopMat2Feat.cooperativeMatrixConversions          ? "ON" : "OFF",
-                  s_coopMat2Feat.cooperativeMatrixPerElementOperations ? "ON" : "OFF",
-                  s_coopMat2Feat.cooperativeMatrixTensorAddressing     ? "ON" : "OFF",
-                  s_coopMat2Feat.cooperativeMatrixBlockLoads           ? "ON" : "OFF",
-                  s_smFeat.shaderSMBuiltins                            ? "ON" : "OFF",
-                  s_pcBankFeat.pushConstantBank                        ? "ON" : "OFF");
+    fputs(strcat(str, feat == 1 ? "ON\n" : "OFF\n"), fp);
+}
+
+static inline void
+printFeats(FILE* fp)
+{
+    fputs(  "|__ VK_KHR_cooperative_matrix\n", fp);
+    putFeat("|   |__ cooperative matrix         ", HAS_COOPMAT, fp);
+    putFeat("|   |__ robust buffer access       ", HAS_COOPMAT_ROBUST_BUF_ACCESS, fp);
+    fputs(  "|__ VK_EXT_cooperative_matrix_maintenance1\n", fp);
+    putFeat("|   |__ properties 2               ", HAS_COOPMAT_PROP_2, fp);
+    putFeat("|   |__ reductions                 ", HAS_COOPMAT_REDUCTIONS, fp);
+    putFeat("|   |__ conversions                ", HAS_COOPMAT_CONVERSIONS, fp);
+    putFeat("|   |__ per element operations     ", HAS_COOPMAT_PER_ELEM_OP, fp);
+    putFeat("|   |__ get coordinate             ", HAS_COOPMAT_GET_COORD, fp);
+    fputs(  "|__ VK_EXT_cooperative_vector\n", fp);
+    putFeat("|   |__ cooperative vector         ", HAS_COOPVEC, fp);
+    putFeat("|   |__ training                   ", HAS_COOPVEC_TRAINING, fp);
+    putFeat("|   |__ robust buffer access       ", HAS_COOPVEC_ROBUST_BUF_ACCESS, fp);
+    putFeat("|__ VK_KHR_device_address_commands ", HAS_DEV_ADDR_CMD, fp);
+    fputs(  "|__ VK_KHR_shader_fma\n", fp);
+    putFeat("|   |__ float16                    ", HAS_FMA_F16, fp);
+    putFeat("|   |__ float32                    ", HAS_FMA_F32, fp);
+    putFeat("|   |__ float64                    ", HAS_FMA_F64, fp);
+    putFeat("|__ VK_NV_push_constant_bank       ", HAS_PUSH_CONST_BANK, fp);
+    putFeat("|__ VK_NV_shader_sm_builtins       ", HAS_SM_BUILTIN, fp);
 }
 
 inline void
-ccbContextPrint(const struct CCBContext* const p_context,
-                FILE*                          p_fp)
+ccbContextPrint(struct CCBContext* ctx, FILE* fp)
 {
-    fprintf(p_fp, "[Calcubrute Info] Context:\n"
-                  "|__ [%s %s %u.%u.%u] * %u\n",
-                  p_context->deviceName, p_context->driverInfo,
-                  VK_API_VERSION_MAJOR(p_context->vulkanVersion),
-                  VK_API_VERSION_MINOR(p_context->vulkanVersion),
-                  VK_API_VERSION_PATCH(p_context->vulkanVersion),
-                  p_context->numPhysicalDevices);
-    contextPrintEnabledFeatures(p_fp);
-    fprintf(p_fp, "|__ Max Push Constant Size: 0x%x\n"
-                  "|__ Max Uniform Buffer Size: 0x%x\n"
-                  "|__ Max Workgroup Memory Size: 0x%x\n"
-                  "|__ Max Memory Allocation Size: 0x%llx\n"
-                  "|__ Min Number of Invocations per Subgroup: %u\n"
-                  "|__ Max Number of Invocations per Subgroup: %u\n"
-                  "|__ Transfer Queue Family Index: %u\n"
-                  "|__ Compute Queue Family Index: %u\n",
-                  p_context->maxPushConstSize,
-                  p_context->maxUniformBufferSize,
-                  p_context->maxWorkgroupMemorySize,
-                  p_context->maxMallocSize,
-                  p_context->minNumInvocationsPerSubgroup,
-                  p_context->maxNumInvocationsPerSubgroup,
-                  p_context->transferQueueFamilyIndex,
-                  p_context->computeQueueFamilyIndex);
+    fputs("[Calcubrute Info] Context:\n", fp);
+    fprintf(fp, "|__ [%s %s %u.%u.%u] * %u\n", DEV_NAME, DRI_INFO, VK_API_VERSION_MAJOR(API_VER),
+                VK_API_VERSION_MINOR(API_VER), VK_API_VERSION_PATCH(API_VER), ctx->num_phys_devs);
+    printFeats(fp);
+    fprintf(fp, "|__ Max Push Constant Memory Size: 0x%x\n", MAX_PUSH_CONST_MEM_SZ);
+    fprintf(fp, "|__ Max Uniform Memory Size: 0x%x\n", MAX_UNIFORM_MEM_SZ);
+    fprintf(fp, "|__ Max Workgroup Memory Size: 0x%x\n", MAX_WORKGROUP_MEM_SZ);
+    fprintf(fp, "|__ Max Memory Allocation Size: 0x%llx\n", MAX_MALLOC_SZ);
+    fprintf(fp, "|__ Min Number of Invocations per Subgroup: %u\n", MIN_WORKGROUP_SUBGROUPS);
+    fprintf(fp, "|__ Max Number of Invocations per Subgroup: %u\n", MAX_WORKGROUP_SUBGROUPS);
+    fprintf(fp, "|__ Transfer Queue Family Index: %u\n", ctx->trans_queue_fam_idx);
+    fprintf(fp, "|__ Compute Queue Family Index: %u\n", ctx->comp_queue_fam_idx);
 
-    switch (p_context->vendorID) {
-        case DEVICE_VENDOR_AMD:
-            break;
-        case DEVICE_VENDOR_INTEL:
-            break;
-        case DEVICE_VENDOR_NV:
-            // VK_NV_push_constant_bank properties
-            if (s_pcBankFeat.pushConstantBank == VK_TRUE) {
-                fprintf(p_fp, "|__ Max Number of Push Constant Banks: %u\n"
-                              "|__ Max Number of Push Data Banks: %u\n",
-                              p_context->maxNumPushConstBanks,
-                              p_context->maxNumPushDataBanks);
-            }
-            // VK_NV_shader_sm_builtins properties
-            if (s_smFeat.shaderSMBuiltins == VK_TRUE) {
-                fprintf(p_fp, "|__ Number of Streaming Multiprocessors: %u\n"
-                              "|__ Number of Subgroups per Streaming Multiprocessor: %u\n",
-                              p_context->numStreamingMultiprocessors,
-                              p_context->numSubgroupsPerStreamingMultiprocessor);
-            }
-            break;
+    switch (ctx->vendorID) {
+    case VENDOR_AMD:
+        break;
+    case VENDOR_INTEL:
+        break;
+    case VENDOR_NV:
+        if (HAS_PUSH_CONST_BANK == 1) {
+            /* VK_NV_push_constant_bank */
+            fprintf(fp, "|__ Max Number of Push Constant Banks: %u\n", MAX_NUM_PC_BANK);
+            fprintf(fp, "|__ Max Number of Push Data Banks: %u\n", MAX_NUM_PD_BANK);
+        }
+        if (HAS_SM_BUILTIN == 1) {
+            /* VK_NV_shader_sm_builtins */
+            fprintf(fp, "|__ Number of Streaming Multiprocessors: %u\n", NUM_SM);
+            fprintf(fp, "|__ Number of Subgroups per Streaming Multiprocessor: %u\n", NUM_SM_SUBGROUPS);
+        }
+        break;
+    default:
+        break;
     }
 }

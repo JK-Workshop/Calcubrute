@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.15..4.3.2)
+cmake_minimum_required(VERSION 3.15..4.3)
 
 project(Calcubrute LANGUAGES C CXX)
 
@@ -12,6 +12,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/lib")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/lib")
+
+set(CCB_DIR "${CMAKE_SOURCE_DIR}")
 
 add_compile_options($<$<CONFIG:Debug>:-O0>)
 add_compile_options($<$<CONFIG:Debug>:-g>)
@@ -41,5 +43,6 @@ set(VOLK_PULL_IN_VULKAN OFF)
 
 FetchContent_MakeAvailable(VulkanHeaders volk)
 
-add_subdirectory(device)
+add_subdirectory(config)
+#add_subdirectory(src)
 
