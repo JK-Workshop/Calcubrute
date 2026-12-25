@@ -54,9 +54,9 @@ main(int num_args, char** args)
     }
     vkEnumeratePhysicalDevices(inst, &num_devs, devs);
 
-    FILE* fp = fopen(strcat(args[0], "../include/calcubrute/__device.h"), "w");
+    FILE* fp = fopen(args[1], "w");
     if (fp == nullptr) {
-        fprintf(stderr, "[Error] failed to open target file.\n");
+        fprintf(stderr, "[Error] failed to open %s.\n", args[1]);
         vkDestroyInstance(inst, nullptr);
         return -1;
     }

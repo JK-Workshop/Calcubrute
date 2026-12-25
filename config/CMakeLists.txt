@@ -13,3 +13,15 @@ target_link_libraries(config PRIVATE
     Vulkan::Headers
 )
 
+add_custom_command(
+    OUTPUT "${CONFIG_HEADER}"
+    COMMAND config "${CONFIG_HEADER}"
+    DEPENDS config
+    COMMENT "Generating __device.h that caches device properties and features at precompile time"
+    VERBATIM
+)
+
+add_custom_target(config_header
+    DEPENDS "${CONFIG_HEADER}"
+)
+

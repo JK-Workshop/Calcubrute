@@ -5,6 +5,8 @@ add_library(calcubrute STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/tensor.c"
 )
 
+add_dependencies(calcubrute config_header)
+
 target_include_directories(calcubrute PRIVATE
     "${CCB_DIR}/include"
 )

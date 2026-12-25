@@ -43,6 +43,8 @@ set(VOLK_PULL_IN_VULKAN OFF)
 
 FetchContent_MakeAvailable(VulkanHeaders volk)
 
+set(CONFIG_HEADER "${CCB_DIR}/include/calcubrute/__device.h")
+
 add_subdirectory(config)
-#add_subdirectory(src)
+add_subdirectory(src)
 
