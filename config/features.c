@@ -62,7 +62,7 @@ emitFeatTests(FILE* fp)
 
 #define PUT_EXT_NAME(NAME, FLAG, FP) do { \
     fputs(FLAG == 1 ? "," : "", FP);      \
-    fputs("\n    " NAME, FP);             \
+    fprintf(FP, "\n    \"" NAME "\"");    \
     FLAG = 1;                             \
 } while (0)                               \
 
@@ -72,28 +72,28 @@ emitExtNames(FILE* fp)
     int flag = 0;
     fputs("static const char* EXT_NAMES[] = {", fp);
     if (coopmat_feat.cooperativeMatrix) {
-        PUT_EXT_NAME("VK_KHR_COOPERATIVE_MATRIX_EXTENSION_NAME", flag, fp);
+        PUT_EXT_NAME(VK_KHR_COOPERATIVE_MATRIX_EXTENSION_NAME, flag, fp);
     }
     if (coopmat2_feat.cooperativeMatrixProperties2) {
-        PUT_EXT_NAME("VK_EXT_COOPERATIVE_MATRIX_MAINTENANCE_1_EXTENSION_NAME", flag, fp);
+        PUT_EXT_NAME(VK_EXT_COOPERATIVE_MATRIX_MAINTENANCE_1_EXTENSION_NAME, flag, fp);
     }
     if (coopvec_feat.cooperativeVector) {
-        PUT_EXT_NAME("VK_EXT_COOPERATIVE_VECTOR_EXTENSION_NAME", flag, fp);
+        PUT_EXT_NAME(VK_EXT_COOPERATIVE_VECTOR_EXTENSION_NAME, flag, fp);
     }
     if (dev_addr_cmd_feat.deviceAddressCommands) {
-        PUT_EXT_NAME("VK_KHR_DEVICE_ADDRESS_COMMANDS_EXTENSION_NAME", flag, fp);
+        PUT_EXT_NAME(VK_KHR_DEVICE_ADDRESS_COMMANDS_EXTENSION_NAME, flag, fp);
     }
     if (fma_feat.shaderFmaFloat16 | fma_feat.shaderFmaFloat32 |
         fma_feat.shaderFmaFloat64) {
-        PUT_EXT_NAME("VK_KHR_SHADER_FMA_EXTENSION_NAME", flag, fp);
+        PUT_EXT_NAME(VK_KHR_SHADER_FMA_EXTENSION_NAME, flag, fp);
     }
     if (pc_bank_feat.pushConstantBank) {
-        PUT_EXT_NAME("VK_NV_PUSH_CONSTANT_BANK_EXTENSION_NAME", flag, fp);
+        PUT_EXT_NAME(VK_NV_PUSH_CONSTANT_BANK_EXTENSION_NAME, flag, fp);
     }
     if (sm_feat.shaderSMBuiltins) {
-        PUT_EXT_NAME("VK_NV_SHADER_SM_BUILTINS_EXTENSION_NAME", flag, fp);
+        PUT_EXT_NAME(VK_NV_SHADER_SM_BUILTINS_EXTENSION_NAME, flag, fp);
     }
-    fputs("\n};", fp);
+    fputs("\n};\n", fp);
 }
 
 void

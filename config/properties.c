@@ -108,7 +108,7 @@ emitProps(FILE* fp, VkPhysicalDevice dev)
     vkGetPhysicalDeviceProperties2(dev, &base);
 
     /* Emit basic properties */
-    fprintf(fp, "constexpr uint32_t VENDOR_ID = %u\n", base.properties.vendorID);
+    fprintf(fp, "constexpr uint32_t VENDOR_ID = %u;\n", base.properties.vendorID);
     fprintf(fp, "constexpr uint32_t API_VER = %u;\n",
             base.properties.apiVersion);
     fprintf(fp, "constexpr uint32_t DRI_VER = %u;\n",
@@ -165,7 +165,7 @@ emitProps(FILE* fp, VkPhysicalDevice dev)
     }
 
     /* Emit information of Vulkan1.0+ properties based on present features */
-    fprintf(fp, "constexpr const char* DRI_INFO = %s\n", vk12_prop.driverInfo);
+    fprintf(fp, "constexpr const char* DRI_INFO = \"%s\"\n", vk12_prop.driverInfo);
     fprintf(fp, "constexpr uint32_t MAX_MALLOC_SZ = %lu;\n",
             vk11_prop.maxMemoryAllocationSize);
     fprintf(fp, "constexpr uint32_t MIN_WORKGROUP_SUBGROUPS = %u;\n",
