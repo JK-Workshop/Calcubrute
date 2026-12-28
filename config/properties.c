@@ -111,7 +111,7 @@ emitProps(FILE* fp, VkPhysicalDevice dev)
     fprintf(fp, "constexpr uint32_t VENDOR_ID = %u;\n", base.properties.vendorID);
     fprintf(fp, "constexpr uint32_t API_VER = %u;\n", base.properties.apiVersion);
     fprintf(fp, "constexpr uint32_t DRI_VER = %u;\n", base.properties.driverVersion);
-    fprintf(fp, "constexpr char DEV_NAME[%lu] = \"%s\";\n",
+    fprintf(fp, "constexpr char DEV_NAME[%zu] = \"%s\";\n",
         strlen(base.properties.deviceName), base.properties.deviceName);
     fprintf(fp, "constexpr uint32_t MAX_UNIFORM_MEM_SZ = %u;\n",
         base.properties.limits.maxUniformBufferRange);
@@ -162,10 +162,10 @@ emitProps(FILE* fp, VkPhysicalDevice dev)
     }
 
     /* VK_VERSION_1_1 */
-    fprintf(fp, "constexpr uint32_t MAX_MALLOC_SZ = %lu;\n", vk11_prop.maxMemoryAllocationSize);
+    fprintf(fp, "constexpr uint32_t MAX_MALLOC_SZ = %llu;\n", vk11_prop.maxMemoryAllocationSize);
     /* VK_VERSION_1_2 */
     fprintf(fp, "constexpr const char* DRI_INFO = \"%s\"\n", vk12_prop.driverInfo);
-    fprintf(fp, "constepxr uint64_t MAX_TIMELINE_SEM_VAL_DIFF = %lu;\n",
+    fprintf(fp, "constexpr uint64_t MAX_TIMELINE_SEM_VAL_DIFF = %llu;\n",
         vk12_prop.maxTimelineSemaphoreValueDifference);
     PUT_FEAT_TEST(SIGNED_ZERO_INF_NAN_PRESERVE_F16, vk12_prop.shaderSignedZeroInfNanPreserveFloat16);
     PUT_FEAT_TEST(SIGNED_ZERO_INF_NAN_PRESERVE_F32, vk12_prop.shaderSignedZeroInfNanPreserveFloat32);
@@ -229,7 +229,7 @@ emitProps(FILE* fp, VkPhysicalDevice dev)
     PUT_FEAT_TEST(I64_DOT_PROD_ACCUM_SAT, vk13_prop.integerDotProductAccumulatingSaturating64BitSignedAccelerated);
     PUT_FEAT_TEST(UI64_DOT_PROD_ACCUM_SAT,
         vk13_prop.integerDotProductAccumulatingSaturating64BitMixedSignednessAccelerated);
-    fprintf(fp, "constexpr uint64_t MAX_BUF_SZ = %lu;\n", vk13_prop.maxBufferSize);
+    fprintf(fp, "constexpr uint64_t MAX_BUF_SZ = %llu;\n", vk13_prop.maxBufferSize);
     /* VK_VERSION_1_4 */
 }
 

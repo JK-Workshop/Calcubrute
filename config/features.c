@@ -33,7 +33,7 @@ struct VkPhysicalDevicePushConstantBankFeaturesNV pc_bank_feat = {
 struct VkPhysicalDeviceShaderSMBuiltinsFeaturesNV sm_feat = {
     .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_SM_BUILTINS_FEATURES_NV,
     .pNext = &pc_bank_feat};
-struct VkPhysicalDeviceWorkgroupMemoryExplicitLayoutFeaturesKHR workgrup_layout_feat = {
+struct VkPhysicalDeviceWorkgroupMemoryExplicitLayoutFeaturesKHR workgroup_layout_feat = {
     .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_WORKGROUP_MEMORY_EXPLICIT_LAYOUT_FEATURES_KHR,
     .pNext = &sm_feat};
 

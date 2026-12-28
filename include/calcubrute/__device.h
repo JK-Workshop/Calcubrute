@@ -1,10 +1,9 @@
 #include <stdint.h>
-
 #include <volk.h>
 
-constexpr uint32_t VENDOR_AMD   = 0x1002;
+constexpr uint32_t VENDOR_AMD = 0x1002;
 constexpr uint32_t VENDOR_INTEL = 0x8086;
-constexpr uint32_t VENDOR_NV    = 0x10DE;
+constexpr uint32_t VENDOR_NV = 0x10DE;
 constexpr uint32_t HAS_COOPMAT = 0;
 constexpr uint32_t HAS_COOPMAT_ROBUST_BUF_ACCESS = 0;
 constexpr uint32_t HAS_COOPMAT_PROP_2 = 0;
@@ -21,12 +20,49 @@ constexpr uint32_t HAS_FMA_F32 = 1;
 constexpr uint32_t HAS_FMA_F64 = 1;
 constexpr uint32_t HAS_PUSH_CONST_BANK = 1;
 constexpr uint32_t HAS_SM_BUILTIN = 1;
-static const char* EXT_NAMES[] = {
-VK_KHR_DEVICE_ADDRESS_COMMANDS_EXTENSION_NAME,
-VK_KHR_SHADER_FMA_EXTENSION_NAME,
-VK_NV_PUSH_CONSTANT_BANK_EXTENSION_NAME,
-VK_NV_SHADER_SM_BUILTINS_EXTENSION_NAME
+constexpr uint32_t HAS_WORKGROUP_LAYOUT = 1;
+constexpr uint32_t HAS_WORKGROUP_SCALAR_LAYOUT = 1;
+constexpr uint32_t HAS_WORKGROUP_8_BIT = 1;
+constexpr uint32_t HAS_WORKGROUP16_BIT = 1;
+constexpr uint32_t HAS_STORAGE_16_BIT = 1;
+constexpr uint32_t HAS_UNIFORM_16_BIT = 1;
+constexpr uint32_t HAS_PUSH_CONST_16_BIT = 1;
+constexpr uint32_t HAS_STORAGE_VAR_PTR = 1;
+constexpr uint32_t HAS_VAR_PTR = 1;
+constexpr uint32_t HAS_STORAGE_8_BIT = 1;
+constexpr uint32_t HAS_UNIFORM_8_BIT = 1;
+constexpr uint32_t HAS_PUSH_CONST_8_BIT = 1;
+constexpr uint32_t HAS_F16 = 1;
+constexpr uint32_t HAS_I8 = 1;
+constexpr uint32_t HAS_STORAGE_ATOMIC_I64 = 1;
+constexpr uint32_t HAS_WORKGROUP_ATOMIC_I64 = 1;
+constexpr uint32_t HAS_SCALAR_BLOCK_LAYOUT = 1;
+constexpr uint32_t HAS_UNIFORM_STD430_LAYOUT = 1;
+constexpr uint32_t HAS_SUBGROUP_EXTENDED_TYPE = 1;
+constexpr uint32_t HAS_HOST_QUERY_RESET = 1;
+constexpr uint32_t HAS_TIMLINE_SEM = 1;
+constexpr uint32_t HAS_BUF_DEV_ADDR = 1;
+constexpr uint32_t HAS_VK_MEM = 1;
+constexpr uint32_t HAS_INLINE_UNIFORM = 1;
+constexpr uint32_t HAS_PIPELINE_CACHE = 1;
+constexpr uint32_t HAS_HELPER_INVOCATION_DEMOTION = 1;
+constexpr uint32_t HAS_TERMINATE_INVOCATION = 1;
+constexpr uint32_t HAS_SUBGROUP_SZ_CTRL = 1;
+constexpr uint32_t HAS_FULL_SUBGROUP = 1;
+constexpr uint32_t HAS_SYNC_2 = 1;
+constexpr uint32_t HAS_INT_DOT_PROD = 1;
+constexpr uint32_t HAS_SUBGROUP_ROTATE = 1;
+constexpr uint32_t HAS_SUBGROUP_ROTATE_CLUSTERED = 1;
+constexpr uint32_t HAS_FLOAT_CTRL_2 = 1;
+constexpr uint32_t HAS_EXPECT_ASSUME = 1;
+constexpr const char* EXT_NAMES[] = {
+    "VK_KHR_device_address_commands",
+    "VK_KHR_shader_fma",
+    "VK_NV_push_constant_bank",
+    "VK_NV_shader_sm_builtins",
+    "VK_KHR_workgroup_memory_explicit_layout"
 };
+constexpr uint32_t VENDOR_ID = 4318;
 constexpr uint32_t API_VER = 4211046;
 constexpr uint32_t DRI_VER = 2501394432;
 constexpr char DEV_NAME[20] = "NVIDIA GeForce MX550";
@@ -41,6 +77,63 @@ constexpr uint32_t MAX_NUM_PC_BANK = 1;
 constexpr uint32_t MAX_NUM_PD_BANK = 8;
 constexpr uint32_t NUM_SM = 16;
 constexpr uint32_t NUM_SM_SUBGROUPS = 32;
-constexpr uint32_t MAX_MALLOC_SZ = 4294967295;
-constexpr uint32_t MIN_WORKGROUP_SUBGROUPS = 32;
+constexpr uint32_t MAX_MALLOC_SZ = 18446744073709551615;
+constexpr const char* DRI_INFO = "596.97"
+constexpr uint64_t MAX_TIMELINE_SEM_VAL_DIFF = 2147483647;
+constexpr uint32_t HAS_SIGNED_ZERO_INF_NAN_PRESERVE_F16 = 1;
+constexpr uint32_t HAS_SIGNED_ZERO_INF_NAN_PRESERVE_F32 = 1;
+constexpr uint32_t HAS_SIGNED_ZERO_INF_NAN_PRESERVE_F64 = 1;
+constexpr uint32_t HAS_DENORM_PRESERVE_F16 = 1;
+constexpr uint32_t HAS_DENORM_PRESERVE_F32 = 0;
+constexpr uint32_t HAS_DENORM_PRESERVE_F64 = 0;
+constexpr uint32_t HAS_DENORM_FLUSH_TO_ZERO_F16 = 0;
+constexpr uint32_t HAS_DENORM_FLUSH_TO_ZERO_F32 = 0;
+constexpr uint32_t HAS_DENORM_FLUSH_TO_ZERO_F64 = 0;
+constexpr uint32_t HAS_RTE_F16 = 1;
+constexpr uint32_t HAS_RTE_F32 = 1;
+constexpr uint32_t HAS_RTE_F64 = 1;
+constexpr uint32_t HAS_RTZ_F16 = 0;
+constexpr uint32_t HAS_RTZ_F32 = 1;
+constexpr uint32_t HAS_RTZ_F64 = 1;
+constexpr uint32_t MIN_SUBGROUP_INVOCATIONS = 32;
+constexpr uint32_t MAX_SUBGROUP_INVOCATIONS = 32;
 constexpr uint32_t MAX_WORKGROUP_SUBGROUPS = 32;
+constexpr uint32_t HAS_U8_DOT_PROD = 0;
+constexpr uint32_t HAS_I8_DOT_PROD = 0;
+constexpr uint32_t HAS_UI8_DOT_PROD = 0;
+constexpr uint32_t HAS_U8X4_DOT_PROD = 1;
+constexpr uint32_t HAS_I8X4_DOT_PROD = 1;
+constexpr uint32_t HAS_UI8X4_DOT_PROD = 1;
+constexpr uint32_t HAS_U16_DOT_PROD = 0;
+constexpr uint32_t HAS_I16_DOT_PROD = 0;
+constexpr uint32_t HAS_UI16_DOT_PROD = 0;
+constexpr uint32_t HAS_U32_DOT_PROD = 0;
+constexpr uint32_t HAS_I32_DOT_PROD = 0;
+constexpr uint32_t HAS_UI32_DOT_PROD = 0;
+constexpr uint32_t HAS_U64_DOT_PROD = 0;
+constexpr uint32_t HAS_I64_DOT_PROD = 0;
+constexpr uint32_t HAS_UI64_DOT_PROD = 0;
+constexpr uint32_t HAS_U8_DOT_PROD_ACCUM_SAT = 0;
+constexpr uint32_t HAS_I8_DOT_PROD_ACCUM_SAT = 0;
+constexpr uint32_t HAS_UI8_DOT_PROD_ACCUM_SAT = 0;
+constexpr uint32_t HAS_U8X4_DOT_PROD_ACCUM_SAT = 1;
+constexpr uint32_t HAS_I8X4_DOT_PROD_ACCUM_SAT = 1;
+constexpr uint32_t HAS_UI8X4_DOT_PROD_ACCUM_SAT = 1;
+constexpr uint32_t HAS_U16_DOT_PROD_ACCUM_SAT = 0;
+constexpr uint32_t HAS_I16_DOT_PROD_ACCUM_SAT = 0;
+constexpr uint32_t HAS_UI16_DOT_PROD_ACCUM_SAT = 0;
+constexpr uint32_t HAS_U32_DOT_PROD_ACCUM_SAT = 0;
+constexpr uint32_t HAS_I32_DOT_PROD_ACCUM_SAT = 0;
+constexpr uint32_t HAS_UI32_DOT_PROD_ACCUM_SAT = 0;
+constexpr uint32_t HAS_U64_DOT_PROD_ACCUM_SAT = 0;
+constexpr uint32_t HAS_I64_DOT_PROD_ACCUM_SAT = 0;
+constexpr uint32_t HAS_UI64_DOT_PROD_ACCUM_SAT = 0;
+constexpr uint64_t MAX_BUF_SZ = 1099511627776;
+constexpr uint32_t LAYOUT_NONE = 0;
+constexpr uint32_t LAYOUT_STD140 = 1;
+constexpr uint32_t LAYOUT_STD430 = 2;
+constexpr uint32_t LAYOUT_SCALAR = 3;
+constexpr uint32_t STORAGE_LAYOUT = 3;
+constexpr uint32_t UNIFORM_LAYOUT = 3;
+constexpr uint32_t PUSH_CONST_LAYOUT = 3;
+constexpr uint32_t WORKGROUP_LAYOUT = 3;
