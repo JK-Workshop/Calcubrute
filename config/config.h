@@ -28,10 +28,11 @@ static inline void
 emitHeaders(FILE* fp)
 {
     fputs("#include <stdint.h>\n", fp);
+    fputs("#include <volk.h>\n", fp);
     putc('\n', fp);
-    fputs("constexpr uint32_t VENDOR_AMD   = 0x1002;\n"
+    fputs("constexpr uint32_t VENDOR_AMD = 0x1002;\n"
           "constexpr uint32_t VENDOR_INTEL = 0x8086;\n"
-          "constexpr uint32_t VENDOR_NV    = 0x10DE;\n", fp);
+          "constexpr uint32_t VENDOR_NV = 0x10DE;\n", fp);
 }
 
 static inline void

@@ -117,7 +117,47 @@ on_err:
 static inline struct VkPhysicalDeviceFeatures2*
 collectFeats()
 {
-
+    static struct VkPhysicalDeviceCooperativeMatrixFeaturesKHR coopmat_feat = {
+        .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_FEATURES_KHR,
+        .pNext = nullptr,
+        .cooperativeMatrix = HAS_COOPMAT,
+        .cooperativeMatrixRobustBufferAccess = 0};
+    static struct VkPhysicalDeviceCooperativeMatrixMaintenance1FeaturesEXT coopmat2_feat = {
+        .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_MAINTENANCE_1_FEATURES_EXT,
+        .pNext = &coopmat_feat,
+        .cooperativeMatrixProperties2 = HAS_COOPMAT_PROP_2,
+        .cooperativeMatrixReductions = HAS_COOPMAT_REDUCTIONS,
+        .cooperativeMatrixConversions = HAS_COOPMAT_CONVERSIONS,
+        .cooperativeMatrixPerElementOperations = HAS_COOPMAT_PER_ELEM_OP,
+        .cooperativeMatrixGetCoordinate = HAS_COOPMAT_GET_COORD};
+    static struct VkPhysicalDeviceCooperativeVectorFeaturesEXT coopvec_feat = {
+        .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_VECTOR_FEATURES_EXT,
+        .pNext = &coopmat2_feat,
+        .cooperativeVector = HAS_COOPVEC,
+        .cooperativeVectorTraining = HAS_COOPVEC_TRAINING,
+        .cooperativeVectorRobustBufferAccess = 0};
+    static struct VkPhysicalDeviceDeviceAddressCommandsFeaturesKHR dev_addr_cmd_feat = {
+        .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DEVICE_ADDRESS_COMMANDS_FEATURES_KHR,
+        .pNext = &coopvec_feat,
+        .deviceAddressCommands = HAS_DEV_ADDR_CMD};
+    static struct VkPhysicalDeviceShaderFmaFeaturesKHR fma_feat = {
+        .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_FMA_FEATURES_KHR,
+        .pNext = &dev_addr_cmd_feat,
+        .shaderFmaFloat16 = HAS_FMA_F16,
+        .shaderFmaFloat32 = HAS_FMA_F32,
+        .shaderFmaFloat64 = HAS_FMA_F64};
+    static struct VkPhysicalDevicePushConstantBankFeaturesNV pc_bank_feat = {
+        .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PUSH_CONSTANT_BANK_FEATURES_NV,
+        .pNext = &fma_feat,
+        .pushConstantBank = HAS_PUSH_CONST_BANK};
+    static struct VkPhysicalDeviceShaderSMBuiltinsFeaturesNV sm_feat = {
+        .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_SM_BUILTINS_FEATURES_NV,
+        .pNext = &pc_bank_feat,
+        .shaderSMBuiltins = HAS_SM_BUILTIN};
+    static struct VkPhysicalDeviceFeatures2 feat = {
+        .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
+        .pNext = &sm_feat};
+    return &feat;
 }
 
 /**
@@ -285,7 +325,7 @@ ccbContextPrint(struct CCBContext* ctx, FILE* fp)
     fprintf(fp, "|__ Max Push Constant Memory Size: 0x%x\n", MAX_PUSH_CONST_MEM_SZ);
     fprintf(fp, "|__ Max Uniform Memory Size: 0x%x\n", MAX_UNIFORM_MEM_SZ);
     fprintf(fp, "|__ Max Workgroup Memory Size: 0x%x\n", MAX_WORKGROUP_MEM_SZ);
-    fprintf(fp, "|__ Max Memory Allocation Size: 0x%llx\n", MAX_MALLOC_SZ);
+    fprintf(fp, "|__ Max Memory Allocation Size: 0x%x\n", MAX_MALLOC_SZ);
     fprintf(fp, "|__ Min Number of Invocations per Subgroup: %u\n", MIN_WORKGROUP_SUBGROUPS);
     fprintf(fp, "|__ Max Number of Invocations per Subgroup: %u\n", MAX_WORKGROUP_SUBGROUPS);
     fprintf(fp, "|__ Transfer Queue Family Index: %u\n", ctx->trans_queue_fam_idx);

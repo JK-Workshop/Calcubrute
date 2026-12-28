@@ -4,7 +4,7 @@ struct VkPhysicalDeviceCooperativeMatrixFeaturesKHR coopmat_feat = {
     .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_FEATURES_KHR,
     .pNext = nullptr};
 struct VkPhysicalDeviceCooperativeMatrixMaintenance1FeaturesEXT coopmat2_feat = {
-    .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_2_FEATURES_NV,
+    .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_MAINTENANCE_1_FEATURES_EXT,
     .pNext = &coopmat_feat};
 struct VkPhysicalDeviceCooperativeVectorFeaturesEXT coopvec_feat = {
     .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_VECTOR_FEATURES_EXT,
@@ -60,32 +60,40 @@ emitFeatTests(FILE* fp)
     fprintf(fp, "constexpr uint32_t HAS_SM_BUILTIN = %u;\n", sm_feat.shaderSMBuiltins);
 }
 
+#define PUT_EXT_NAME(NAME, FLAG, FP) do { \
+    fputs(FLAG == 1 ? "," : "", FP);      \
+    fputs("\n    " NAME, FP);             \
+    FLAG = 1;                             \
+} while (0)                               \
+
 static inline void
 emitExtNames(FILE* fp)
 {
-    fputs("static const char* EXT_NAMES[] = {\n", fp);
+    int flag = 0;
+    fputs("static const char* EXT_NAMES[] = {", fp);
     if (coopmat_feat.cooperativeMatrix) {
-        fputs("VK_KHR_COOPERATIVE_MATRIX_EXTENSION_NAME,\n", fp);
+        PUT_EXT_NAME("VK_KHR_COOPERATIVE_MATRIX_EXTENSION_NAME", flag, fp);
     }
     if (coopmat2_feat.cooperativeMatrixProperties2) {
-        fputs("VK_EXT_COOPERATIVE_MATRIX_MAINTENANCE_1_EXTENSION_NAME,\n", fp);
+        PUT_EXT_NAME("VK_EXT_COOPERATIVE_MATRIX_MAINTENANCE_1_EXTENSION_NAME", flag, fp);
     }
     if (coopvec_feat.cooperativeVector) {
-        fputs("VK_EXT_COOPERATIVE_VECTOR_EXTENSION_NAME,\n", fp);
+        PUT_EXT_NAME("VK_EXT_COOPERATIVE_VECTOR_EXTENSION_NAME", flag, fp);
     }
     if (dev_addr_cmd_feat.deviceAddressCommands) {
-        fputs("VK_KHR_DEVICE_ADDRESS_COMMANDS_EXTENSION_NAME,\n", fp);
+        PUT_EXT_NAME("VK_KHR_DEVICE_ADDRESS_COMMANDS_EXTENSION_NAME", flag, fp);
     }
     if (fma_feat.shaderFmaFloat16 | fma_feat.shaderFmaFloat32 |
         fma_feat.shaderFmaFloat64) {
-        fputs("VK_KHR_SHADER_FMA_EXTENSION_NAME,\n", fp);
+        PUT_EXT_NAME("VK_KHR_SHADER_FMA_EXTENSION_NAME", flag, fp);
     }
     if (pc_bank_feat.pushConstantBank) {
-        fputs("VK_NV_PUSH_CONSTANT_BANK_EXTENSION_NAME,\n", fp);
+        PUT_EXT_NAME("VK_NV_PUSH_CONSTANT_BANK_EXTENSION_NAME", flag, fp);
     }
     if (sm_feat.shaderSMBuiltins) {
-        fputs("VK_NV_SHADER_SM_BUILTINS_EXTENSION_NAME};\n", fp);
+        PUT_EXT_NAME("VK_NV_SHADER_SM_BUILTINS_EXTENSION_NAME", flag, fp);
     }
+    fputs("\n};", fp);
 }
 
 void
