@@ -172,5 +172,6 @@ emitProps(FILE* fp, VkPhysicalDevice dev)
             vk13_prop.minSubgroupSize);
     fprintf(fp, "constexpr uint32_t MAX_WORKGROUP_SUBGROUPS = %u;\n",
             vk13_prop.maxSubgroupSize);
+    fprintf(fp, "constexpr uint32_t ")
 }
 
