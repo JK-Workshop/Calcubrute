@@ -7,6 +7,10 @@
 
 #include <volk.h>
 
+#define PUT_FEAT_TEST(VAR, VAL) do {                            \
+    fprintf(fp, "constexpr uint32_t HAS_##VAR## = %u;\n", VAL); \
+} while(0)
+
 constexpr uint32_t DEVICE_VENDOR_AMD   = 0x1002;
 constexpr uint32_t DEVICE_VENDOR_INTEL = 0x8086;
 constexpr uint32_t DEVICE_VENDOR_NV    = 0x10DE;

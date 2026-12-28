@@ -109,31 +109,28 @@ emitProps(FILE* fp, VkPhysicalDevice dev)
 
     /* Emit basic properties */
     fprintf(fp, "constexpr uint32_t VENDOR_ID = %u;\n", base.properties.vendorID);
-    fprintf(fp, "constexpr uint32_t API_VER = %u;\n",
-            base.properties.apiVersion);
-    fprintf(fp, "constexpr uint32_t DRI_VER = %u;\n",
-            base.properties.driverVersion);
+    fprintf(fp, "constexpr uint32_t API_VER = %u;\n", base.properties.apiVersion);
+    fprintf(fp, "constexpr uint32_t DRI_VER = %u;\n", base.properties.driverVersion);
     fprintf(fp, "constexpr char DEV_NAME[%lu] = \"%s\";\n",
-            strlen(base.properties.deviceName),
-            base.properties.deviceName);
+        strlen(base.properties.deviceName), base.properties.deviceName);
     fprintf(fp, "constexpr uint32_t MAX_UNIFORM_MEM_SZ = %u;\n",
-            base.properties.limits.maxUniformBufferRange);
+        base.properties.limits.maxUniformBufferRange);
     fprintf(fp, "constexpr uint32_t MAX_STORAGE_MEM_SZ = %u;\n",
-            base.properties.limits.maxStorageBufferRange);
+        base.properties.limits.maxStorageBufferRange);
     fprintf(fp, "constexpr uint32_t MAX_PUSH_CONST_MEM_SZ = %u;\n",
-            base.properties.limits.maxPushConstantsSize);
+        base.properties.limits.maxPushConstantsSize);
     fprintf(fp, "constexpr uint32_t MAX_WORKGROUP_MEM_SZ = %u;\n",
-            base.properties.limits.maxComputeSharedMemorySize);
+        base.properties.limits.maxComputeSharedMemorySize);
     fprintf(fp, "constexpr uint32_t MAX_NUM_WORKGROUPS[3] = {%u, %u, %u};\n",
-            base.properties.limits.maxComputeWorkGroupCount[0],
-            base.properties.limits.maxComputeWorkGroupCount[1],
-            base.properties.limits.maxComputeWorkGroupCount[2]);
+        base.properties.limits.maxComputeWorkGroupCount[0],
+        base.properties.limits.maxComputeWorkGroupCount[1],
+        base.properties.limits.maxComputeWorkGroupCount[2]);
     fprintf(fp, "constexpr uint32_t MAX_WORKGROUP_INVOCATIONS = %u;\n",
-            base.properties.limits.maxComputeWorkGroupInvocations);
+        base.properties.limits.maxComputeWorkGroupInvocations);
     fprintf(fp, "constexpr uint32_t MAX_WORKGROUP_SZ[3] = {%u, %u, %u};\n",
-            base.properties.limits.maxComputeWorkGroupSize[0],
-            base.properties.limits.maxComputeWorkGroupSize[1],
-            base.properties.limits.maxComputeWorkGroupSize[2]);
+        base.properties.limits.maxComputeWorkGroupSize[0],
+        base.properties.limits.maxComputeWorkGroupSize[1],
+        base.properties.limits.maxComputeWorkGroupSize[2]);
 
     /* Query Vulkan1.0+ and vendor specific properties */
     struct VkPhysicalDeviceVulkan11Properties vk11_prop = {
@@ -164,14 +161,75 @@ emitProps(FILE* fp, VkPhysicalDevice dev)
         vkGetPhysicalDeviceProperties2(dev, &base);
     }
 
-    /* Emit information of Vulkan1.0+ properties based on present features */
+    /* VK_VERSION_1_1 */
+    fprintf(fp, "constexpr uint32_t MAX_MALLOC_SZ = %lu;\n", vk11_prop.maxMemoryAllocationSize);
+    /* VK_VERSION_1_2 */
     fprintf(fp, "constexpr const char* DRI_INFO = \"%s\"\n", vk12_prop.driverInfo);
-    fprintf(fp, "constexpr uint32_t MAX_MALLOC_SZ = %lu;\n",
-            vk11_prop.maxMemoryAllocationSize);
-    fprintf(fp, "constexpr uint32_t MIN_WORKGROUP_SUBGROUPS = %u;\n",
-            vk13_prop.minSubgroupSize);
-    fprintf(fp, "constexpr uint32_t MAX_WORKGROUP_SUBGROUPS = %u;\n",
-            vk13_prop.maxSubgroupSize);
-    fprintf(fp, "constexpr uint32_t ")
+    fprintf(fp, "constepxr uint64_t MAX_TIMELINE_SEM_VAL_DIFF = %lu;\n",
+        vk12_prop.maxTimelineSemaphoreValueDifference);
+    PUT_FEAT_TEST(SIGNED_ZERO_INF_NAN_PRESERVE_F16, vk12_prop.shaderSignedZeroInfNanPreserveFloat16);
+    PUT_FEAT_TEST(SIGNED_ZERO_INF_NAN_PRESERVE_F32, vk12_prop.shaderSignedZeroInfNanPreserveFloat32);
+    PUT_FEAT_TEST(SIGNED_ZERO_INF_NAN_PRESERVE_F64, vk12_prop.shaderSignedZeroInfNanPreserveFloat64);
+    PUT_FEAT_TEST(DENORM_PRESERVE_F16, vk12_prop.shaderDenormPreserveFloat16);
+    PUT_FEAT_TEST(DENORM_PRESERVE_F32, vk12_prop.shaderDenormPreserveFloat32);
+    PUT_FEAT_TEST(DENORM_PRESERVE_F64, vk12_prop.shaderDenormPreserveFloat64);
+    PUT_FEAT_TEST(DENORM_FLUSH_TO_ZERO_F16, vk12_prop.shaderDenormFlushToZeroFloat16);
+    PUT_FEAT_TEST(DENORM_FLUSH_TO_ZERO_F32, vk12_prop.shaderDenormFlushToZeroFloat32);
+    PUT_FEAT_TEST(DENORM_FLUSH_TO_ZERO_F64, vk12_prop.shaderDenormFlushToZeroFloat64);
+    PUT_FEAT_TEST(RTE_F16, vk12_prop.shaderRoundingModeRTEFloat16);
+    PUT_FEAT_TEST(RTE_F32, vk12_prop.shaderRoundingModeRTEFloat32);
+    PUT_FEAT_TEST(RTE_F64, vk12_prop.shaderRoundingModeRTEFloat64);
+    PUT_FEAT_TEST(RTZ_F16, vk12_prop.shaderRoundingModeRTZFloat16);
+    PUT_FEAT_TEST(RTZ_F32, vk12_prop.shaderRoundingModeRTZFloat32);
+    PUT_FEAT_TEST(RTZ_F64, vk12_prop.shaderRoundingModeRTZFloat64);
+    /* VK_VERSION_1_3 */
+    fprintf(fp, "constexpr uint32_t MIN_SUBGROUP_INVOCATIONS = %u;\n", vk13_prop.minSubgroupSize);
+    fprintf(fp, "constexpr uint32_t MAX_SUBGROUP_INVOCATIONS = %u;\n", vk13_prop.maxSubgroupSize);
+    fprintf(fp, "constexpr uint32_t MAX_WORKGROUP_SUBGROUPS = %u;\n", vk13_prop.maxComputeWorkgroupSubgroups);
+    // TODO: reject if compute shader does not support subgroup size control
+    // TODO: properites of inline uniform block
+    PUT_FEAT_TEST(U8_DOT_PROD, vk13_prop.integerDotProduct8BitUnsignedAccelerated);
+    PUT_FEAT_TEST(I8_DOT_PROD, vk13_prop.integerDotProduct8BitSignedAccelerated);
+    PUT_FEAT_TEST(UI8_DOT_PROD, vk13_prop.integerDotProduct8BitMixedSignednessAccelerated);
+    PUT_FEAT_TEST(U8X4_DOT_PROD, vk13_prop.integerDotProduct4x8BitPackedUnsignedAccelerated);
+    PUT_FEAT_TEST(I8X4_DOT_PROD, vk13_prop.integerDotProduct4x8BitPackedSignedAccelerated);
+    PUT_FEAT_TEST(UI8X4_DOT_PROD, vk13_prop.integerDotProduct4x8BitPackedMixedSignednessAccelerated);
+    PUT_FEAT_TEST(U16_DOT_PROD, vk13_prop.integerDotProduct16BitUnsignedAccelerated);
+    PUT_FEAT_TEST(I16_DOT_PROD, vk13_prop.integerDotProduct16BitSignedAccelerated);
+    PUT_FEAT_TEST(UI16_DOT_PROD, vk13_prop.integerDotProduct16BitMixedSignednessAccelerated);
+    PUT_FEAT_TEST(U32_DOT_PROD, vk13_prop.integerDotProduct32BitUnsignedAccelerated);
+    PUT_FEAT_TEST(I32_DOT_PROD, vk13_prop.integerDotProduct32BitSignedAccelerated);
+    PUT_FEAT_TEST(UI32_DOT_PROD, vk13_prop.integerDotProduct32BitMixedSignednessAccelerated);
+    PUT_FEAT_TEST(U64_DOT_PROD, vk13_prop.integerDotProduct64BitUnsignedAccelerated);
+    PUT_FEAT_TEST(I64_DOT_PROD, vk13_prop.integerDotProduct64BitSignedAccelerated);
+    PUT_FEAT_TEST(UI64_DOT_PROD, vk13_prop.integerDotProduct64BitMixedSignednessAccelerated);
+    PUT_FEAT_TEST(U8_DOT_PROD_ACCUM_SAT, vk13_prop.integerDotProductAccumulatingSaturating8BitUnsignedAccelerated);
+    PUT_FEAT_TEST(I8_DOT_PROD_ACCUM_SAT,
+        vk13_prop.integerDotProductAccumulatingSaturating8BitSignedAccelerated);
+    PUT_FEAT_TEST(UI8_DOT_PROD_ACCUM_SAT,
+        vk13_prop.integerDotProductAccumulatingSaturating8BitMixedSignednessAccelerated);
+    PUT_FEAT_TEST(U8X4_DOT_PROD_ACCUM_SAT,
+        vk13_prop.integerDotProductAccumulatingSaturating4x8BitPackedUnsignedAccelerated);
+    PUT_FEAT_TEST(I8X4_DOT_PROD_ACCUM_SAT,
+        vk13_prop.integerDotProductAccumulatingSaturating4x8BitPackedSignedAccelerated);
+    PUT_FEAT_TEST(UI8X4_DOT_PROD_ACCUM_SAT,
+        vk13_prop.integerDotProductAccumulatingSaturating4x8BitPackedMixedSignednessAccelerated);
+    PUT_FEAT_TEST(U16_DOT_PROD_ACCUM_SAT,
+        vk13_prop.integerDotProductAccumulatingSaturating16BitUnsignedAccelerated);
+    PUT_FEAT_TEST(I16_DOT_PROD_ACCUM_SAT, vk13_prop.integerDotProductAccumulatingSaturating16BitSignedAccelerated);
+    PUT_FEAT_TEST(UI16_DOT_PROD_ACCUM_SAT,
+        vk13_prop.integerDotProductAccumulatingSaturating16BitMixedSignednessAccelerated);
+    PUT_FEAT_TEST(U32_DOT_PROD_ACCUM_SAT,
+        vk13_prop.integerDotProductAccumulatingSaturating32BitUnsignedAccelerated);
+    PUT_FEAT_TEST(I32_DOT_PROD_ACCUM_SAT, vk13_prop.integerDotProductAccumulatingSaturating32BitSignedAccelerated);
+    PUT_FEAT_TEST(UI32_DOT_PROD_ACCUM_SAT,
+        vk13_prop.integerDotProductAccumulatingSaturating32BitMixedSignednessAccelerated);
+    PUT_FEAT_TEST(U64_DOT_PROD_ACCUM_SAT,
+        vk13_prop.integerDotProductAccumulatingSaturating64BitUnsignedAccelerated);
+    PUT_FEAT_TEST(I64_DOT_PROD_ACCUM_SAT, vk13_prop.integerDotProductAccumulatingSaturating64BitSignedAccelerated);
+    PUT_FEAT_TEST(UI64_DOT_PROD_ACCUM_SAT,
+        vk13_prop.integerDotProductAccumulatingSaturating64BitMixedSignednessAccelerated);
+    fprintf(fp, "constexpr uint64_t MAX_BUF_SZ = %lu;\n", vk13_prop.maxBufferSize);
+    /* VK_VERSION_1_4 */
 }
 

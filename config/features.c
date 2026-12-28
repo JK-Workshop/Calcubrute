@@ -37,10 +37,6 @@ struct VkPhysicalDeviceWorkgroupMemoryExplicitLayoutFeaturesKHR workgrup_layout_
     .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_WORKGROUP_MEMORY_EXPLICIT_LAYOUT_FEATURES_KHR,
     .pNext = &sm_feat};
 
-#define PUT_FEAT_TEST(VAR, VAL) do {                            \
-    fprintf(fp, "constexpr uint32_t HAS_##VAR## = %u;\n", VAL); \
-} while(0)
-
 static inline void
 emitFeatTests(FILE* fp)
 {

@@ -60,10 +60,11 @@ main(int num_args, char** args)
         vkDestroyInstance(inst, nullptr);
         return -1;
     }
-    emitHeaders(fp);
+    emitHeader(fp);
     emitFeats(fp, devs[1]);
     emitProps(fp, devs[1]);
     emitHelpers(fp);
+    emitFooter(fp);
     fclose(fp);
 
     /* Cleanup */
